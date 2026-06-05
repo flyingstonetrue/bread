@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="日计数工具 - 本地日历计数应用，无需联网" />
+    <!-- 新增：预加载关键资源 -->
+    <link rel="preload" href="/assets/index-DP_KkA8D.js" as="script" crossorigin />
+    <link rel="preload" href="/assets/index-B7WN4Ygs.css" as="style" crossorigin />
+    <!-- 原有manifest -->
+    <link rel="manifest" href="/manifest.json" />
+    <!-- 新增：加载状态样式 -->
+    <style>
+      #loading {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        z-index: 9999;
+      }
+      .loader {
+        width: 48px;
+        height: 48px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      #error-fallback {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #fff;
+        padding: 20px;
+        box-sizing: border-box;
+        text-align: center;
+        z-index: 9998;
+      }
+      .error-btn {
+        margin-top: 20px;
+        padding: 8px 24px;
+        background: #3498db;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+    </style>
+    <!-- 原有样式和脚本 -->
+    <link rel="stylesheet" crossorigin href="/assets/index-B7WN4Ygs.css">
+    <link rel="stylesheet" id="fonts-code" href="https://miaoda-font.cdn.bcebos.com/static/font_v1/fonts-code.css">
+    <!-- 新增：注册Service Worker（离线访问支持） -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then(reg => console.log('SW registered:', reg.scope))
+            .catch(err => console.error('SW registration failed:', err));
+        });
+      }
+    </script>
+    <!-- 原有redirect逻辑 -->
+    <script>
+      (function () {
+        const redirect = new URLSearchParams(location.search).get('redirect');
+        if (redirect && redirect !== location.pathname) {
+          history.replaceState(null, '', redirect);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- 新增：加载状态提示 -->
+    <div id="loading">
+      <div class="loader"></div>
+      <p style="margin-top:20px;">加载中...</p>
+    </div>
+    <!-- 新增：错误兜底容器 -->
+    <div id="error-fallback">
+      <h2>加载失败 😞</h2>
+      <p>请检查网络或刷新页面重试</p>
+      <button class="error-btn" onclick="window.location.reload()">刷新页面</button>
+    </div>
+    <!-- 原有根容器 -->
+    <div id="root"></div>
+
+    <!-- 原有mdClick逻辑 -->
+    <script id="md-click">
+      window.mdClick = e => {
+        const target = e.target;
+        const {href, target: linkTarget} = target.dataset;
+        const appType = 'web';
+        const isBlank = linkTarget === '_blank';
+
+        if (!href) return;
+
+        e.stopPropagation();
+        e.preventDefault();
+
+        // 外部链接或新窗口打开
+        if (isBlank || href.startsWith('http')) {
+          let finalHref = href;
+          if (appType === 'miniapp' && !href.startsWith('http')) {
+            finalHref = window.location.href.split('#')[0] + '#/' + href;
+          }
+          window.open(finalHref, linkTarget || '_self');
+          return;
+        }
+
+        // 内部路由跳转
+        const finalHref = href.startsWith('/') ? href : '/' + href;
+        if (appType === 'miniapp') {
+          window.location.hash = finalHref;
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } else {
+          window.history.pushState({}, '', finalHref);
+          window.dispatchEvent(new Event('popstate'));
+        }
+      };
+      document.addEventListener('click', window.mdClick, true);
+    </script>
+
+    <!-- 原有资源错误监控 + 新增：加载失败兜底 -->
+    <script id="iframe-onerror-catcher">
+      // 原有资源监控逻辑
+      const observer = new PerformanceObserver((list) => {
+        list.getEntries().forEach((entry) => {
+          if (entry.initiatorType === 'script' && entry.responseStatus >= 400) {
+            window.parent.postMessage({
+              type: "RESOURCE_LOAD_ERROR",
+              name: entry.name,
+              status: entry.responseStatus
+            }, "*");
+            console.warn('[iframe-error] Resource failed:', entry.name, entry.responseStatus);
+            // 新增：触发错误兜底
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error-fallback').style.display = 'block';
+          }
+        });
+      });
+      observer.observe({ type: 'resource', buffered: true });
+
+      // 新增：核心脚本加载失败监听
+      window.addEventListener('error', (e) => {
+        if (e.filename.includes('index-DP_KkA8D.js')) {
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('error-fallback').style.display = 'block';
+        }
+      });
+
+      // 新增：加载完成后隐藏loading
+      window.addEventListener('load', () => {
+        setTimeout(() => { // 轻微延迟提升体验
+          document.getElementById('loading').style.display = 'none';
+        }, 300);
+      });
+    </script>
+
+    <!-- 原有核心脚本 -->
+    <script type="module" crossorigin src="/assets/index-DP_KkA8D.js"></script>
+
+
+
+    <script>
+      // 手机直接显示 Service Worker 状态
+      window.addEventListener('load', function() {
+        let status = document.createElement('div');
+        status.style.position = 'fixed';
+        status.style.bottom = '10px';
+        status.style.left = '10px';
+        status.style.background = '#000';
+        status.style.color = '#fff';
+        status.style.padding = '5px 10px';
+        status.style.fontSize = '12px';
+        status.style.zIndex = '9999';
+        document.body.appendChild(status);
+      
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js')
+          .then(reg => {
+            status.innerText = '✅ SW 注册成功 支持离线使用';
+            status.style.background = '#080';
+          })
+          .catch(err => {
+            status.innerText = '❌ SW 注册失败 无法离线';
+            status.style.background = '#800';
+          });
+        } else {
+          status.innerText = '⚠️ 浏览器不支持离线功能';
+        }
+      });
+      </script>
+
+  </body>
+</html>
