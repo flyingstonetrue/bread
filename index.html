@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/png" href="/bread/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -10,10 +10,10 @@
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="日计数工具 - 本地日历计数应用，无需联网" />
     <!-- 新增：预加载关键资源 -->
-    <link rel="preload" href="assets/index-DP_KkA8D.js" as="script" crossorigin />
-    <link rel="preload" href="assets/index-B7WN4Ygs.css" as="style" crossorigin />
+    <link rel="preload" href="/bread/assets/index-DP_KkA8D.js" as="script" crossorigin />
+    <link rel="preload" href="/bread/assets/index-B7WN4Ygs.css" as="style" crossorigin />
     <!-- 原有manifest -->
-    <link rel="manifest" href="manifest.json" />
+    <link rel="manifest" href="/bread/manifest.json" />
     <!-- 新增：加载状态样式 -->
     <style>
       #loading {
@@ -65,13 +65,13 @@
       }
     </style>
     <!-- 原有样式和脚本 -->
-    <link rel="stylesheet" crossorigin href="assets/index-B7WN4Ygs.css">
+    <link rel="stylesheet" crossorigin href="/bread/assets/index-B7WN4Ygs.css">
     <link rel="stylesheet" id="fonts-code" href="https://miaoda-font.cdn.bcebos.com/static/font_v1/fonts-code.css">
     <!-- 新增：注册Service Worker（离线访问支持） -->
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('sw.js')
+          navigator.serviceWorker.register('/bread/sw.js')
             .then(reg => console.log('SW registered:', reg.scope))
             .catch(err => console.error('SW registration failed:', err));
         });
@@ -175,7 +175,7 @@
     </script>
 
     <!-- 原有核心脚本 -->
-    <script type="module" crossorigin src="/assets/index-DP_KkA8D.js"></script>
+    <script type="module" crossorigin src="/bread/assets/index-DP_KkA8D.js"></script>
 
 
 
